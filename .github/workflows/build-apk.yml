@@ -20,13 +20,12 @@ jobs:
           mkdir -p www
           cp index.html www/
           if [ -d sounds ]; then cp -r sounds www/sounds; fi
-          echo '{"name":"silvester","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.2.0","@capacitor/android":"^6.2.0","@capacitor/haptics":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.2.0"}}' > package.json
+          echo '{"name":"silvester","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.2.0","@capacitor/android":"^6.2.0","@capacitor/haptics":"^6.0.0","three":"0.128.0"},"devDependencies":{"@capacitor/cli":"^6.2.0"}}' > package.json
           echo '{"appId":"de.silvester.simulator","appName":"Silvester-Simulator","webDir":"www"}' > capacitor.config.json
       - run: npm install
+      - run: cp node_modules/three/build/three.min.js www/three.min.js
       - run: npx cap add android
       - run: npx cap sync android
-      - name: Hochformat festlegen
-        run: sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
       - name: APK bauen
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
