@@ -37,7 +37,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #start h1{margin:0;font-size:32px;line-height:1.05;font-weight:900;background:linear-gradient(#fff3b0,#ff6a00);-webkit-background-clip:text;background-clip:text;color:transparent}
 #start p{margin:0;max-width:340px;font-size:14px;line-height:1.5;color:#dde}
 #start button{padding:16px 40px;font-size:18px;font-weight:800;border:0;border-radius:40px;background:#ffb830;color:#1a1000}
+#rotate{display:none;position:fixed;inset:0;z-index:8;background:#080b17ed;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font-size:18px;font-weight:700}
+#rotate span{display:block;font-size:48px;margin-bottom:12px}
+body.playing #rotate{display:none}
 @media (max-height:460px){.it{min-height:44px}.it b{font-size:19px}.it span{display:none}#acts{bottom:calc(108px + env(safe-area-inset-bottom))}#acts button{width:54px;height:54px;font-size:21px}#acts small{display:none}#hint{display:none}#vars{padding-top:8px}}
+@media (orientation:portrait) and (max-width:760px){body.playing #rotate{display:flex}}
+@media (orientation:landscape) and (max-height:460px){#acts{bottom:calc(76px + env(safe-area-inset-bottom));flex-direction:row;gap:6px}#acts button{width:48px;height:48px;font-size:18px}#vars{padding-top:5px}}
 </style></head><body>
 <canvas id="c"></canvas><div id="fl"></div><div id="cross"></div><div id="lz"></div><div id="rz"></div>
 <div id="stick"><i></i></div><div id="flame">🔥</div>
@@ -55,6 +60,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="start"><h1>Silvester-Simulator 3D</h1>
 <p>Linker Daumen: laufen<br>Rechter Daumen: umschauen<br>Fadenkreuz auf den Boden richten, dann <b>⬇ Hinstellen</b> oder <b>🤾 Werfen</b>.<br><b>🔥 Zünden</b> gedrückt halten und auf die Lunte zielen (bis 5 m).<br>⚡ oben zündet alles. Dann Abstand halten und nach oben schauen.<br><br>Ton an. Es wird laut.</p>
 <button id="go">Los geht's</button></div>
+<div id="rotate"><div><span>↻</span>Bitte drehe dein Gerät ins Querformat<br>für das beste Spielerlebnis.</div></div>
 <script src="three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
@@ -160,12 +166,12 @@ const K={boeller:{r:.024,h:.09,m:.05,fz:1.1},scream:{r:.04,h:.18,m:.4,fz:2},rock
 bin:{r:.33,h:.95,m:6},crate:{r:.28,h:.35,m:8},bottle:{r:.045,h:.28,m:.4},fence:{r:.9,h:.95,m:10}};
 const RK=[{n:'Rot-Bukett',col:'#e0232b',c:['#ff2a2a','#ff9a7a'],k:0},{n:'Grün-Bukett',col:'#1fa84a',c:['#25ff6b','#c8ff7a'],k:0},{n:'Goldregen',col:'#e0aa22',c:['#ffc533','#fff2a8'],k:1},{n:'Blau-Silber',col:'#2f7de0',c:['#3aa0ff','#e8f4ff'],k:0},{n:'Pfeifrakete',col:'#d8d8e0',c:['#fff6d0','#ffb347'],k:2},{n:'Mega-Bukett',col:'#9a3be0',c:['#cc44ff','#ffd24a'],k:3}].map(r=>(r.c=r.c.map(rgb),r));
 const CAT={
-boeller:[{n:'China-Böller',c:'#c4161c',a:'#e8c25a',id:'china',s:1,pw:.4},{n:'Reibkopf',c:'#e8e0d0',a:'#d22222',fg:'#222',id:'reib',s:.85,pw:.3,fz:.7},{n:'Dum Bum',c:'#17171d',a:'#39ff6a',id:'dum',s:1.45,pw:.7,fz:1.4},{n:'La Bomba',c:'#2f6de0',a:'#ffffff',id:'bomba',s:1.25,pw:.6,fz:1.3},{n:'Kanonenschlag',c:'#b5793a',a:'#c4161c',id:'kanone',s:1.5,pw:.85,fz:1.6},{n:'Knallkette',c:'#e0502a',a:'#e8c25a',id:'kette',s:.8,pw:.3,ch:12}],
-scream:[{n:'Scream 50',c:'#2f8de0',a:'#fff',s:.85,d:2,f:[650,4800],sc:.7},{n:'Scream 100',c:'#d0161c',a:'#fff',s:1,d:3,f:[450,4200],sc:1},{n:'Scream 500',c:'#9a2be0',a:'#ffd24a',s:1.3,d:4.5,f:[300,3600],sc:1.5}],
-rakete:RK.map((r,i)=>({n:r.n,c:r.col,ty:i})),
-kugel:[{n:'Pfingstrose',c:'#a8822c',a:'#ffe08a',k:0,R:22},{n:'Palme',c:'#8a6a20',a:'#ffd24a',k:1,R:22},{n:'Ringe',c:'#2a6fb0',a:'#fff',k:2,R:24},{n:'Crackling',c:'#666',a:'#ffe9a8',k:3,R:24},{n:'Regenbogen',c:'#8a2aa8',a:'#fff',k:4,R:20},{n:'Mega 5-Zoll',c:'#b02020',a:'#ffd24a',k:5,R:30,s:1.25,h0:60,h1:80}],
-batt:[{n:'Mini 25',c:'#c4161c',a:'#ffd24a',s:.8,sh:25,iv:.3,h0:20,h1:30,R:9,m:.45},{n:'Kompakt 49',c:'#1c5aa0',a:'#fff',s:1,sh:49,iv:.22,h0:26,h1:40,R:12,m:.6},{n:'Mega 100',c:'#7a1ea0',a:'#ffd24a',s:1.3,sh:100,iv:.16,h0:30,h1:48,R:15,m:.7},{n:'Fächer 36',c:'#1a7a3a',a:'#fff',s:1.05,sh:36,iv:.25,h0:24,h1:36,R:12,m:.6,fan:1.1},{n:'Crackling 30',c:'#444',a:'#ffe9a8',s:1,sh:30,iv:.3,h0:24,h1:36,R:12,m:.6,k:3},{n:'Goldregen 25',c:'#8a6a20',a:'#ffd24a',s:.9,sh:25,iv:.3,h0:24,h1:36,R:12,m:.6,k:1,pal:2}],
-fount:[{n:'Gold',c:'#a8822c',a:'#ffd24a',cols:['#ffcf5a','#ffe9a8','#ff9a3a'].map(rgb),dur:10,rate:260,v0:7,v1:12,sp:.28,lc:[1,.7,.3]},{n:'Silber',c:'#8a8a9a',a:'#fff',cols:['#ffffff','#cfe6ff'].map(rgb),dur:9,rate:300,v0:7,v1:13,sp:.22,lc:[.8,.9,1]},{n:'Bunt',c:'#8a2aa8',a:'#fff',cols:['#ff3355','#33aaff','#44ff99','#ffcc33'].map(rgb),dur:11,rate:240,v0:7,v1:12,sp:.3,lc:[1,.5,.8]},{n:'Vulkan',c:'#6a2a10',a:'#ff9a3a',s:1.4,cols:['#ffcf5a','#ff7b2a','#ffe9a8'].map(rgb),dur:16,rate:420,v0:10,v1:20,sp:.4,lc:[1,.6,.25]}]};
+boeller:[{n:'China-Böller',c:'#c4161c',a:'#e8c25a',id:'china',s:1,pw:.4},{n:'Reibkopf',c:'#e8e0d0',a:'#d22222',fg:'#222',id:'reib',s:.85,pw:.3,fz:.7},{n:'Dum Bum',c:'#17171d',a:'#39ff6a',id:'dum',s:1.45,pw:.7,fz:1.4},{n:'La Bomba',c:'#2f6de0',a:'#ffffff',id:'bomba',s:1.25,pw:.6,fz:1.3},{n:'Kanonenschlag',c:'#b5793a',a:'#c4161c',id:'kanone',s:1.5,pw:.85,fz:1.6},{n:'Knallkette',c:'#e0502a',a:'#e8c25a',id:'kette',s:.8,pw:.3,ch:12},{n:'WECO China-Böller',c:'#c4161c',a:'#e8c25a',id:'china',s:1.1,pw:.45},{n:'NICO Kanonenschlag',c:'#b5793a',a:'#fff',id:'kanone',s:1.4,pw:.8,fz:1.5},{n:'Funke Knallkette',c:'#e0502a',a:'#ffe36a',id:'kette',s:.9,pw:.35,ch:16},{n:'Klasek Dum Bum',c:'#17171d',a:'#39ff6a',id:'dum',s:1.5,pw:.75,fz:1.5},{n:'COMET Reibkopf',c:'#e8e0d0',a:'#d22222',fg:'#222',id:'reib',s:.9,pw:.32,fz:.7}],
+scream:[{n:'Scream 50',c:'#2f8de0',a:'#fff',s:.85,d:2,f:[650,4800],sc:.7},{n:'Scream 100',c:'#d0161c',a:'#fff',s:1,d:3,f:[450,4200],sc:1},{n:'Scream 500',c:'#9a2be0',a:'#ffd24a',s:1.3,d:4.5,f:[300,3600],sc:1.5},{n:'WECO Pfeif-Teufel',c:'#c4161c',a:'#fff',s:.9,d:2.5,f:[600,4600],sc:.8},{n:'NICO Turbo-Scream',c:'#176cb5',a:'#ffe36a',s:1.1,d:3.5,f:[420,4000],sc:1.2}],
+rakete:RK.map((r,i)=>({n:r.n,c:r.col,ty:i})).concat([{n:'WECO Premium-Rakete',c:'#c4161c',ty:5},{n:'NICO Sternen-Rakete',c:'#176cb5',ty:2},{n:'COMET Gold-Rakete',c:'#b5793a',ty:1},{n:'Funke Bukett-Rakete',c:'#9a3be0',ty:3}]),
+kugel:[{n:'Pfingstrose',c:'#a8822c',a:'#ffe08a',k:0,R:22},{n:'Palme',c:'#8a6a20',a:'#ffd24a',k:1,R:22},{n:'Ringe',c:'#2a6fb0',a:'#fff',k:2,R:24},{n:'Crackling',c:'#666',a:'#ffe9a8',k:3,R:24},{n:'Regenbogen',c:'#8a2aa8',a:'#fff',k:4,R:20},{n:'Mega 5-Zoll',c:'#b02020',a:'#ffd24a',k:5,R:30,s:1.25,h0:60,h1:80},{n:'Funke Color-Peony',c:'#2f6de0',a:'#fff',k:0,R:25},{n:'Blackboxx Gold-Palme',c:'#8a6a20',a:'#ffd24a',k:1,R:26},{n:'NICO Crackling-Kugel',c:'#444',a:'#ffe9a8',k:3,R:24}],
+batt:[{n:'Mini 25',c:'#c4161c',a:'#ffd24a',s:.8,sh:25,iv:.3,h0:20,h1:30,R:9,m:.45},{n:'Kompakt 49',c:'#1c5aa0',a:'#fff',s:1,sh:49,iv:.22,h0:26,h1:40,R:12,m:.6},{n:'Mega 100',c:'#7a1ea0',a:'#ffd24a',s:1.3,sh:100,iv:.16,h0:30,h1:48,R:15,m:.7},{n:'Fächer 36',c:'#1a7a3a',a:'#fff',s:1.05,sh:36,iv:.25,h0:24,h1:36,R:12,m:.6,fan:1.1},{n:'Crackling 30',c:'#444',a:'#ffe9a8',s:1,sh:30,iv:.3,h0:24,h1:36,R:12,m:.6,k:3},{n:'Goldregen 25',c:'#8a6a20',a:'#ffd24a',s:.9,sh:25,iv:.3,h0:24,h1:36,R:12,m:.6,k:1,pal:2},{n:'WECO Profi-Batterie',c:'#c4161c',a:'#ffd24a',s:1.2,sh:49,iv:.2,h0:28,h1:44,R:13,m:.65},{n:'NICO Sky Hunter',c:'#1c5aa0',a:'#fff',s:1.1,sh:36,iv:.24,h0:25,h1:40,R:12,m:.6,fan:.9},{n:'Funke Gold-Batterie',c:'#8a6a20',a:'#ffd24a',s:1.2,sh:49,iv:.2,h0:30,h1:46,R:14,m:.7,k:1,pal:2},{n:'Lesli Multicolor',c:'#7a1ea0',a:'#fff',s:1.1,sh:49,iv:.2,h0:26,h1:42,R:13,m:.65,k:2}],
+fount:[{n:'Gold',c:'#a8822c',a:'#ffd24a',cols:['#ffcf5a','#ffe9a8','#ff9a3a'].map(rgb),dur:10,rate:260,v0:7,v1:12,sp:.28,lc:[1,.7,.3]},{n:'Silber',c:'#8a8a9a',a:'#fff',cols:['#ffffff','#cfe6ff'].map(rgb),dur:9,rate:300,v0:7,v1:13,sp:.22,lc:[.8,.9,1]},{n:'Bunt',c:'#8a2aa8',a:'#fff',cols:['#ff3355','#33aaff','#44ff99','#ffcc33'].map(rgb),dur:11,rate:240,v0:7,v1:12,sp:.3,lc:[1,.5,.8]},{n:'Vulkan',c:'#6a2a10',a:'#ff9a3a',s:1.4,cols:['#ffcf5a','#ff7b2a','#ffe9a8'].map(rgb),dur:16,rate:420,v0:10,v1:20,sp:.4,lc:[1,.6,.25]},{n:'WECO Gold-Vulkan',c:'#a8822c',a:'#ffd24a',cols:['#ffcf5a','#ffe9a8','#ff9a3a'].map(rgb),dur:12,rate:300,v0:8,v1:14,sp:.3,lc:[1,.7,.3]},{n:'NICO Silber-Fontäne',c:'#8a8a9a',a:'#fff',cols:['#ffffff','#cfe6ff'].map(rgb),dur:10,rate:320,v0:8,v1:14,sp:.23,lc:[.8,.9,1]}]};
 const vi={boeller:0,scream:1,rakete:0,kugel:0,batt:1,fount:0};
 const HINTS={boeller:'Böller: werfen oder hinstellen',scream:'Scream: Abstand halten und die Ohren schützen',rakete:'Raketen: stecken in Flaschen, geworfene starten schräg',kugel:'Mörser: ca. 3 Sekunden Flugzeit, nach oben schauen',batt:'Batterien: viele Schüsse nacheinander',fount:'Fontänen: Funkenregen am Boden'};
 
@@ -196,11 +202,16 @@ const m=new THREE.CanvasTexture(c),em=new THREE.CanvasTexture(e);[m,em].forEach(
 const WT=[winTex(),winTex(),winTex()];
 function building(x,z,w,d,h){const[m0,e0]=pick(WT),m=m0.clone(),e=e0.clone();m.needsUpdate=e.needsUpdate=true;const rp=Math.max(w,d)/16,rv=h/32;m.repeat.set(rp,rv);e.repeat.set(rp,rv);
 const side=new THREE.MeshLambertMaterial({map:m,emissive:0xffffff,emissiveMap:e,emissiveIntensity:.95}),roof=mat('#10121c');const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,roof,roof,side,side]);o.position.set(x,h/2,z);scene.add(o)}
+function roadsideTree(x,z,s=1){const trunk=cyl(.16*s,.22*s,2.1*s,mat('#493321'),1.05*s);trunk.position.x=x;trunk.position.z=z;
+for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.1-i*.2)*s,(1.6-i*.12)*s,8),mat(['#173d2b','#205337','#28633b'][i]));crown.position.set(x,(2.25+i*.62)*s,z);scene.add(crown)}}
 function buildWorld(){
 const gc=document.createElement('canvas');gc.width=gc.height=128;const gg=gc.getContext('2d');gg.fillStyle='#22232b';gg.fillRect(0,0,128,128);for(let i=0;i<900;i++){gg.fillStyle=`rgba(${rnd()*80|0},${rnd()*80|0},${rnd()*90|0},.35)`;gg.fillRect(rnd()*128,rnd()*128,2,2)}
 const gt=new THREE.CanvasTexture(gc);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(70,90);const gm=new THREE.Mesh(new THREE.PlaneGeometry(300,400),new THREE.MeshLambertMaterial({map:gt}));gm.rotation.x=-PI/2;gm.position.z=-60;scene.add(gm);
 [-1,1].forEach(s=>{box(5.5,.14,200,mat('#3b3c47'),s*15,.07,-60);box(.2,.2,200,mat('#555766'),s*12.2,.1,-60)});
+[-1,1].forEach(s=>box(1.8,.12,200,mat('#55545a'),s*13.2,.06,-60));
 for(let z=20;z>-90;z-=5)box(.2,.02,2.4,mat('#cfcfc0'),0,.012,z);
+for(const z of [12,-28,-68])for(let i=0;i<9;i++)box(.48,.025,3.8,mat('#d7d4ca'),(i-4)*1.05,.025,z);
+for(let z=8;z>-84;z-=24)[-1,1].forEach(s=>roadsideTree(s*14.15,z,rr(.85,1.05)));
 [-1,1].forEach(s=>{let z=24;while(z>-95){const len=rr(9,16);building(s*25.3,z-len/2,15,len,rr(14,32));z-=len+.1}});
 building(0,34,60,20,26);building(0,-102,60,20,42);
 for(let i=0;i<40;i++){const a=rnd()*2*PI,dd=rr(110,240),x=Math.cos(a)*dd,z=-60+Math.sin(a)*dd;if(Math.abs(x)<60&&z>-130&&z<40)continue;building(x,z,rr(14,30),rr(14,30),rr(40,120))}
@@ -326,7 +337,7 @@ const bl=$('bLit'),litOn=e=>{e.preventDefault();lit=true;bl.classList.add('on');
 bl.addEventListener('pointerdown',litOn);bl.addEventListener('pointerup',litOff);bl.addEventListener('pointercancel',litOff);
 $('all').onclick=()=>B.forEach(b=>ignite(b,b.fz&&(b.fz*.6+rnd()*3)));$('rst').onclick=reset;
 $('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'🔇':'🔊';if(MG)MG.gain.value=mute?0:.9};
-$('go').onclick=()=>{initAudio();AC&&AC.resume();AC&&loadSamples();$('start').style.display='none';vib(20)};
+$('go').onclick=()=>{initAudio();AC&&AC.resume();AC&&loadSamples();$('start').style.display='none';document.body.classList.add('playing');if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});vib(20)};
 addEventListener('resize',resize);addEventListener('contextmenu',e=>e.preventDefault());
 resize();buildWorld();seedProps();renderVars();$('hint').textContent=HINTS[tool];
 let last=performance.now(),fr=0,ft=0;
